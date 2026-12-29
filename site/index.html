@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photo floor plan</title>
+<meta name="claude:search" content="Turns photos of rooms into an editable floor plan with measurements and a 3D dollhouse view. A person scans a QR code to add photos from a phone, asks Claude to draw the plan, then types in a tape measurement to correct the scale. Black, white and concrete grey with a yellow accent. Also: room scanner, floor plan maker, 3D house plan, room measuring tool.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#141413,#f3f3ef);--soft:light-dark(#5c5c57,#b3b3ab);--slab:light-dark(#d8d8d4,#30302e);--floor:light-dark(#f7f7f4,#454541);--line:light-dark(#b9b9b3,#55554f);--hot:#ffe600;--bad:light-dark(#b3200e,#ff9a8a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1{font-size:32px;line-height:1.05;font-weight:500;margin:0}h2{font-size:21px;line-height:1.2;font-weight:500;margin:0 0 10px}
+p{margin:0 0 12px;max-width:66ch}small,.soft{color:var(--soft);font-size:14px}
+header,.low{padding:22px max(16px,3vw)}
+header{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+header p{margin:0;color:var(--soft)}
+main{display:grid;grid-template-columns:330px minmax(0,1fr);border-block:1px solid var(--line)}
+aside{padding:20px max(16px,1.6vw) 24px max(16px,3vw)}
+aside section+section{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
+.stage{background:var(--slab);display:flex;flex-direction:column}
+button,.btn{font:500 15px/1.2 inherit;font-family:inherit;min-height:44px;padding:10px 16px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center;border-radius:2px}
+button:hover,.btn:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+button.go{background:var(--hot);color:#141413;border-color:var(--hot);width:100%;font-weight:700}button.go:hover{background:#f0d800}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible,.btn:focus-within{outline:3px solid light-dark(#0a56d0,#8ab8ff);outline-offset:2px}
+button.plain{border:0;padding:8px;text-decoration:underline;text-underline-offset:3px}
+input,textarea,select{font:16px/1.4 "Hanken Grotesk",system-ui,sans-serif;width:100%;min-height:44px;padding:9px 11px;border:1px solid var(--soft);background:var(--bg);color:var(--ink);border-radius:2px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
+label{display:block;font-size:14px;font-weight:500}label>input,label>textarea,label>select{margin-top:4px;font-weight:400}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.row>label{flex:1 1 110px}
+.qr{display:grid;grid-template-columns:140px 1fr;gap:14px;align-items:center;margin-bottom:14px}
+#qr{background:#fff;padding:8px;width:140px;height:140px}#qr svg{display:block;width:100%;height:100%}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;margin-top:12px}
+.pic{position:relative;aspect-ratio:1;background:var(--slab)}.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.pic b{position:absolute;left:0;top:0;background:var(--hot);color:#141413;font-size:13px;line-height:22px;min-width:22px;text-align:center}
+.pic button{position:absolute;right:0;top:0;min-height:32px;width:32px;padding:0;background:#141413;color:#fff;border:0;font-size:18px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:12px 16px}
+.seg{display:flex}.seg button{border-radius:0}.seg button+button{border-left:0}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tag{background:var(--hot);color:#141413;padding:3px 8px;font-size:14px;font-weight:500}
+#view{position:relative;height:clamp(360px,62vh,680px)}
+#plan,#three{position:absolute;inset:0;width:100%;height:100%;display:block}#three canvas{display:block;touch-action:none}
+.insp{background:var(--bg);margin:0 16px 16px;padding:14px 16px}
+.insp .row{margin-top:10px}.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips button{padding:8px 11px;font-size:14px}
+fieldset{border:0;padding:0;margin:10px 0 0;display:grid;gap:2px}fieldset label{display:flex;gap:9px;align-items:center;font-weight:400;font-size:15px;min-height:34px}fieldset input{width:18px;min-height:18px;height:18px;margin:0!important;accent-color:var(--ink)}
+.low{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:34px;padding-block:30px 48px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{text-align:left;font-size:14px;font-weight:500;color:var(--soft)}th,td{padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}tfoot td{font-weight:700}
+ul{margin:0;padding-left:20px}li{margin-bottom:7px}
+#msg:empty{display:none}#msg{margin:12px 0 0;font-size:15px}#msg.bad,.bad{color:var(--bad)}
+a{color:inherit}
+#phone{max-width:560px;margin:auto;padding:26px 18px 60px}#phone h1{margin-bottom:12px}#phone .btn{width:100%;min-height:64px;background:var(--hot);color:#141413;border-color:var(--hot);font-size:19px;font-weight:700;margin:8px 0}
+#phone ol{padding-left:22px}#phone .pics{grid-template-columns:repeat(3,1fr)}
+@media(max-width:900px){main,.low{grid-template-columns:minmax(0,1fr)}aside{padding-inline:16px;display:grid;grid-template-columns:1fr 1fr;gap:22px}aside section+section{margin:0;padding:0;border:0}}
+@media(max-width:620px){aside{grid-template-columns:minmax(0,1fr)}#view{height:400px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 8em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;color:var(--soft)}}
+</style></head><body>
+
+<div id="phone" hidden>
+  <h1>Add room photos</h1>
+  <p>They appear on the computer as they finish uploading.</p>
+  <label class="btn"><input type="file" id="fileP" accept="image/*" multiple>Take or choose photos</label>
+  <p id="msgP" role="status"></p>
+  <div class="pics" id="picsP"></div>
+  <h2 style="margin-top:26px">For better measurements</h2>
+  <ol><li>Stand in each corner and shoot across the room.</li><li>Get the floor, the ceiling and every corner in view.</li><li>Overlap each photo with the last by about half.</li><li>Take one through every doorway, so rooms can be joined.</li><li>Tape one wall and write it down. You'll enter it on the plan.</li></ol>
+  <button class="plain" id="toFull">Open the floor plan here</button>
+</div>
+
+<div id="desk">
+<header><h1>Photo floor plan</h1><p>Photos in, measured plan and 3D model out.</p></header>
+<main>
+<aside>
+  <section>
+    <h2>Photos</h2>
+    <div class="qr" id="qrBox" hidden><div id="qr"></div><p class="soft" id="qrText" style="margin:0">Scan with your phone to upload from there. Sign in with the same Claude account.</p></div>
+    <label class="btn" style="width:100%;font-size:15px"><input type="file" id="fileD" accept="image/*" multiple>Choose photos on this device</label>
+    <div class="pics" id="picsD"></div>
+    <p id="where" class="soft" style="margin:10px 0 0"></p>
+  </section>
+  <section>
+    <label for="known">A measurement you already know (optional)</label>
+    <textarea id="known" rows="2" placeholder="The window wall is 12 ft 4 in" style="margin:4px 0 12px"></textarea>
+    <button class="go" id="run" disabled>Draw the floor plan</button>
+    <button id="stop" hidden style="width:100%">Stop</button>
+    <p id="msg" role="status"></p>
+  </section>
+</aside>
+<div class="stage">
+  <div class="bar"><div class="seg"><button id="v2" aria-pressed="true">Plan</button><button id="v3" aria-pressed="false">3D</button></div>
+    <span class="tag" id="sampleTag">Sample plan</span>
+    <div class="row"><button id="undo" disabled>Undo</button><button id="unit">Use meters</button><button id="add">Add room</button><button id="addIt">Add item</button></div></div>
+  <div id="view"><svg id="plan" role="group" aria-label="Floor plan"></svg><div id="three" hidden></div></div>
+  <div class="bar" style="padding-top:8px"><small id="hint"></small><button class="plain" id="cut" hidden>Show all walls</button></div>
+  <div class="insp" id="insp"></div>
+</div>
+</main>
+<div class="low">
+  <section><h2>Room sizes</h2><table class="stack"><thead><tr><th>Room</th><th>Floor</th><th>Perimeter</th><th>Ceiling</th><th>Wall area</th></tr></thead><tbody id="rows"></tbody><tfoot id="foot"></tfoot></table>
+    <p class="soft" style="margin-top:12px">Wall area leaves out doors and windows. Sizes run between inside wall faces.</p>
+    <div class="row" id="saves" hidden><button data-save="svg">Save plan (SVG)</button><button data-save="stl">Save 3D model (STL)</button><button data-save="csv">Save sizes (CSV)</button></div><p id="saveMsg" role="status" class="soft"></p></section>
+  <section><h2>How sure is it?</h2><p id="sure"></p><p id="basis" class="soft"></p><ul id="missing"></ul>
+    <div id="fixBox" style="margin-top:18px"><label for="fix">Tell Claude what's wrong</label><textarea id="fix" rows="2" placeholder="The closet is behind the bedroom door, not beside it" style="margin:4px 0 8px"></textarea><button id="fixGo" disabled>Correct the plan</button></div></section>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="items.js"></script>
+<script>
+{
+const LOCAL=window.FP_LOCAL,PAGE_URL=LOCAL?.url||"https://claude.ai/artifact/W4CXjnwWqTbGuDQTf2UcFJ";
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=()=>Math.random().toString(36).slice(2,10),num=(v,d,lo,hi)=>{v=+v;return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d};
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+
+/* ---------- plan data: feet, x right, y down the page ---------- */
+const R=(name,pts,ops=[],h=8)=>({id:uid(),name,h,pts,st:pts.map(()=>'e'),ops});
+const op=(type,wall,off,w,h,sill)=>({type,wall,off,w,h,sill});
+const hex=(v,d)=>/^#[0-9a-f]{6}$/i.test(v||'')?v:d;
+const mk=(type,x,y,a=0,z=0)=>{const[w,d,h,color]=ITEMS[type];return{id:uid(),type,label:'',x,y,z,a,w,d,h,color}};
+const samplePlan=()=>({sample:true,rooms:[
+ R('Living room',[[0,0],[17,0],[17,9],[13,9],[13,14],[0,14]],[op('window',0,4,6,4.5,2.5),op('door',5,9.5,3,6.7,0),op('opening',3,.8,3.6,7,0)]),
+ R('Bedroom',[[17,0],[29,0],[29,11],[17,11]],[op('window',1,3,5,4.5,2.5)]),
+ R('Hall',[[13,9],[17,9],[17,20],[13,20]],[op('door',2,.6,2.7,6.7,0)]),
+ R('Kitchen',[[0,14],[13,14],[13,24],[0,24]],[op('window',2,4,4,3.5,3.5),op('opening',1,1.2,3.4,7,0)]),
+ R('Bathroom',[[17,11],[25,11],[25,20],[17,20]],[op('door',3,1.5,2.5,6.7,0),op('window',1,3,2.5,2.5,4.5)])],
+ items:[['sofa',4,12,180],['tv',7,.2,180],['table',6,7,0],['bed',23,7.5,0],['counter',1.2,19,90],['table',7,19,0],['toilet',23.5,18.5,0],['bathtub',22,12.4,180],['plant',15.8,1.2,0]].map(([t,x,y,a])=>mk(t,x,y,a,t==='tv'?3.5:0)),cams:[],north:null,basis:'Made-up rooms, so you can try the tools. Your photos replace them.',missing:[]});
+let plan=samplePlan(),sel=null,hist=[],metric=store.get('fp-unit')==='m',mode='2d',photos=[],busy=false,cutaway=true;
+
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],len=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const sArea=p=>p.reduce((s,a,i)=>{const b=p[(i+1)%p.length];return s+a[0]*b[1]-b[0]*a[1]},0)/2;
+const mid=p=>{const A=sArea(p);if(Math.abs(A)<.01)return p[0];let x=0,y=0;p.forEach((a,i)=>{const b=p[(i+1)%p.length],c=a[0]*b[1]-b[0]*a[1];x+=(a[0]+b[0])*c;y+=(a[1]+b[1])*c});return[x/6/A,y/6/A]};
+const wall=(r,i)=>{const a=r.pts[i],b=r.pts[(i+1)%r.pts.length],L=len(a,b)||.001,d=[(b[0]-a[0])/L,(b[1]-a[1])/L],s=Math.sign(sArea(r.pts))||1;return{a,b,L,d,n:[d[1]*s,-d[0]*s]}};
+const wlen=(r,i)=>wall(r,i).L;
+/* a doorway cuts every wall lying along the same line, so shared walls open on both sides */
+const gaps=(r,i)=>{const w=wall(r,i),out=[];for(const q of plan.rooms)for(const o of q.ops){const v=wall(q,o.wall),same=q===r&&o.wall===i;if(!same&&Math.abs(v.d[0]*w.d[0]+v.d[1]*w.d[1])<.985)continue;
+  const at=t=>{const p=[v.a[0]+v.d[0]*t-w.a[0],v.a[1]+v.d[1]*t-w.a[1]];return[p[0]*w.d[0]+p[1]*w.d[1],Math.abs(p[0]*w.n[0]+p[1]*w.n[1])]};
+  const p=at(o.off),z=at(o.off+o.w);if(!same&&p[1]>.8)continue;const t0=Math.max(0,Math.min(p[0],z[0])),t1=Math.min(w.L,Math.max(p[0],z[0]));if(t1-t0>.1)out.push({t0,t1,lo:o.sill,hi:o.sill+o.h})}
+  return out.sort((a,b)=>a.t0-b.t0)};
+
+const fmt=f=>{if(metric)return(f*.3048).toFixed(2)+' m';let t=Math.round(f*12);return Math.floor(t/12)+'′'+(t%12)+'″'};
+const fArea=a=>metric?(a*.092903).toFixed(1)+' m²':Math.round(a)+' sq ft';
+const parse=s=>{s=String(s).trim().toLowerCase().replace(/[′’`]/g,"'").replace(/[″”“]/g,'"').replace(/''/g,'"').replace(',','.');let m;
+  if(m=s.match(/^([\d.]+)\s*(cm|mm|m)\b/))return+m[1]*{m:3.28084,cm:.0328084,mm:.00328084}[m[2]];
+  const inch=t=>{let v=0;for(const p of t.trim().split(/[\s-]+/)){if(!p)continue;const f=p.split('/');v+=f.length>1?f[0]/f[1]:+p}return v};
+  if(m=s.match(/^([\d.]+)\s*(?:'|ft|feet|foot)\s*-?\s*([\d.\/\s-]*?)\s*(?:"|in|inches|inch)?$/))return+m[1]+inch(m[2])/12;
+  if(m=s.match(/^([\d.\/\s-]+)\s*(?:"|in|inches|inch)$/))return inch(m[1])/12;
+  if(m=s.match(/^(\d+)\s+(\d+)$/)&&!metric?s.match(/^(\d+)\s+(\d+)$/):null)return+m[1]+m[2]/12;
+  return/^[\d.]+$/.test(s)?(metric?s*3.28084:+s):NaN};
+
+/* ---------- editing ---------- */
+const push=()=>{hist.push(JSON.stringify(plan));if(hist.length>60)hist.shift()};
+const change=fn=>{push();fn();plan.sample=false;commit()};
+const commit=()=>{draw();savePlan()};
+const clampOps=r=>r.ops.forEach(o=>{const L=wlen(r,o.wall);o.w=Math.min(o.w,L);o.off=Math.max(0,Math.min(o.off,L-o.w))});
+const inside=(p,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>p[1])!==(P[j][1]>p[1])&&p[0]<(P[j][0]-P[i][0])*(p[1]-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;return c};
+const within=r=>(plan.items||[]).filter(t=>inside([t.x,t.y],r.pts));
+/* keep an item inside its room, and flush with the wall if it hangs there or nearly touches it */
+const seat=(t,rooms)=>{const r=rooms.find(r=>inside([t.x,t.y],r.pts));if(!r)return;const c=Math.cos(t.a*Math.PI/180),s=Math.sin(t.a*Math.PI/180);
+ r.pts.forEach((_,i)=>{const w=wall(r,i),q=(t.x-w.a[0])*w.d[0]+(t.y-w.a[1])*w.d[1];if(q<0||q>w.L)return;const reach=Math.abs(c*w.n[0]+s*w.n[1])*t.w/2+Math.abs(-s*w.n[0]+c*w.n[1])*t.d/2,gap=-((t.x-w.a[0])*w.n[0]+(t.y-w.a[1])*w.n[1])-reach,back=-(s*w.n[0]-c*w.n[1])>.9,pull=back&&/^(tv|ac)$/.test(t.type)?2:.35;if(gap<0||(gap<pull&&!/chair|monitor|laptop|light|rug|bag/.test(t.type))){t.x+=w.n[0]*gap;t.y+=w.n[1]*gap}});
+ if(t.type==='light')t.z=r.h-t.h-.15;t.z=Math.max(0,Math.min(t.z,r.h-Math.min(t.h,r.h)))};
+const anyMeasured=(r,i)=>plan.rooms.some(q=>q.st.some((s,j)=>s==='m'&&!(q===r&&j===i)));
+const rescale=k=>{for(const q of plan.rooms){q.pts=q.pts.map(p=>[p[0]*k,p[1]*k]);q.h*=k;for(const o of q.ops)for(const f of['off','w','h','sill'])o[f]*=k}for(const c of plan.cams){c.x*=k;c.y*=k}for(const t of plan.items||[])for(const f of['x','y','z','w','d','h'])t[f]*=k};
+const setWall=(r,i,L,all)=>{const old=wlen(r,i);if(all)rescale(L/old);else{
+  const n=r.pts.length,w=wall(r,i),d=[w.d[0]*(L-old),w.d[1]*(L-old)],before=r.pts.map((_,j)=>wlen(r,j)),edge=w.b[0]*w.d[0]+w.b[1]*w.d[1],near=within(r).filter(t=>t.x*w.d[0]+t.y*w.d[1]>edge-3);for(const t of near){t.x+=d[0];t.y+=d[1]}
+  for(const j of[(i+1)%n,(i+2)%n])r.pts[j]=[r.pts[j][0]+d[0],r.pts[j][1]+d[1]];
+  for(const q of plan.rooms)if(q!==r){const c=mid(q.pts);if(c[0]*w.d[0]+c[1]*w.d[1]>edge){for(const t of within(q))if(!near.includes(t)){t.x+=d[0];t.y+=d[1]}q.pts=q.pts.map(p=>[p[0]+d[0],p[1]+d[1]])}}
+  r.st=r.st.map((s,j)=>s==='m'&&Math.abs(wlen(r,j)-before[j])>.02?'e':s);clampOps(r)}
+  r.st[i]='m'};
+
+/* ---------- 2D ---------- */
+const svg=$('plan');let T={s:20,x:0,y:0},drag=null;
+const S=p=>[p[0]*T.s+T.x,p[1]*T.s+T.y],U=(x,y)=>[(x-T.x)/T.s,(y-T.y)/T.s];
+const fit=()=>{const W=svg.clientWidth||600,H=svg.clientHeight||400,P=plan.rooms.flatMap(r=>r.pts).concat(plan.cams.map(c=>[c.x,c.y]));if(!P.length)return;const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys);
+  T.s=Math.min((W-56)/Math.max(b-a,4),(H-76)/Math.max(d-c,4));T.x=(W-(a+b)*T.s)/2;T.y=(H-(c+d)*T.s)/2};
+const PLANCSS=`text{font-family:"Hanken Grotesk",Arial,sans-serif;fill:var(--ink)}.fl{fill:var(--floor)}.wl{stroke:var(--ink);stroke-width:6;stroke-linecap:square}.nv{stroke-dasharray:3 9}.gp{stroke:var(--floor);stroke-width:7}.th{stroke:var(--ink);stroke-width:1.5;fill:none}.dm{font-size:13px;text-anchor:middle;dominant-baseline:central}.dm,.nm,.ar{paint-order:stroke;stroke:var(--floor);stroke-width:4px;stroke-linejoin:round}.ok{font-weight:700;stroke:none}.nm{font-size:16px;font-weight:500;text-anchor:middle}.ar{font-size:14px;text-anchor:middle}`;
+const planSVG=()=>{let f='',w='',o='',t='',m='',ml='';
+ (plan.items||[]).forEach((q,i)=>{if(q.type==='light')return;const p=S([q.x,q.y]),W=q.w*T.s,D=q.d*T.s,on=sel?.k==='it'&&sel.i===i,name=q.label||q.type,seatish=/chair|sofa|bed|toilet/.test(q.type);
+  const g=`<g data-k="it" data-i="${i}" transform="translate(${p}) rotate(${q.a})" style="cursor:move;${on?'touch-action:none':''}"><rect data-k="it" data-i="${i}" x="${-W/2}" y="${-D/2}" width="${W}" height="${D}" rx="${/chair|sofa|plant/.test(q.type)?Math.min(W,D)*.3:2}" fill="${on?'#ffe600':'var(--floor)'}" stroke="var(--soft)" stroke-width="1.3"/>${seatish?`<path data-k="it" data-i="${i}" d="M${-W*.38} ${D*.27}H${W*.38}" stroke="var(--soft)" stroke-width="1.3"/>`:''}</g>`;
+  if(q.type==='rug')m=g+m;else m+=g;const busy=plan.items.some(o=>o!==q&&o.type!=='light'&&o.type!=='rug'&&Math.hypot(o.x-q.x,o.y-q.y)<Math.min(q.w,q.d)*.75);if(W>name.length*6.4&&D>15&&q.z<2&&!busy)ml+=`<text class="dm" pointer-events="none" transform="translate(${p}) rotate(${((q.a%180)+180)%180>90?((q.a%180)+180)%180-180:((q.a%180)+180)%180})" style="font-size:12px${on?';fill:#141413':';fill:var(--soft)'}">${esc(name)}</text>`});
+ plan.rooms.forEach((r,ri)=>{const on=sel?.r===ri;f+=`<polygon class="fl" data-k="room" data-r="${ri}" points="${r.pts.map(p=>S(p).join()).join(' ')}" style="cursor:move;${on?'touch-action:none':''}"/>`;
+  r.pts.forEach((_,i)=>{const v=wall(r,i),a=S(v.a),b=S(v.b),picked=on&&sel.k==='wall'&&sel.i===i;
+   w+=`<line class="wl ${r.st[i]==='n'?'nv':''}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;
+   if(picked)t+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#ffe600" stroke-width="5"/>`;
+   const label=(r.st[i]==='m'?'':r.st[i]==='n'?'?':'~')+fmt(v.L),px=v.L*T.s;
+   if(px>label.length*7.4+10||picked){let g=Math.atan2(v.d[1],v.d[0])*180/Math.PI;if(g>91||g<-89)g+=180;const tight=Math.abs(v.n[0])>.7&&(Math.max(...r.pts.map(p=>p[0]))-Math.min(...r.pts.map(p=>p[0])))*T.s<150&&px>130,k=tight?(v.d[1]>0?.27:.73):.5,m=[a[0]+(b[0]-a[0])*k-v.n[0]*16,a[1]+(b[1]-a[1])*k-v.n[1]*16],W=label.length*7.2+8;
+    t+=`<g transform="translate(${m}) rotate(${g})">${r.st[i]==='m'?`<rect x="${-W/2}" y="-9" width="${W}" height="18" fill="#ffe600"/>`:''}<text class="dm ${r.st[i]==='m'?'ok':''}" ${r.st[i]==='m'?'style="fill:#141413"':''}>${label}</text></g>`}
+   t+=`<line data-k="wall" data-r="${ri}" data-i="${i}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="transparent" stroke-width="22" style="cursor:pointer"/>`});
+  r.ops.forEach((q,i)=>{const v=wall(r,q.wall),at=t=>S([v.a[0]+v.d[0]*t,v.a[1]+v.d[1]*t]),a=at(q.off),b=at(q.off+q.w),W=q.w*T.s,n=v.n;
+   o+=`<line class="gp" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;
+   if(q.type==='window')o+=[-2.5,2.5].map(k=>`<line class="th" x1="${a[0]+n[0]*k}" y1="${a[1]+n[1]*k}" x2="${b[0]+n[0]*k}" y2="${b[1]+n[1]*k}"/>`).join('');
+   if(q.type==='door'){const e=[a[0]-n[0]*W,a[1]-n[1]*W],sw=sArea(r.pts)>0?0:1;o+=`<path class="th" d="M${a}L${e}A${W} ${W} 0 0 ${sw} ${b}"/>`}
+   const pk=on&&sel.k==='op'&&sel.i===i;t+=`<line data-k="op" data-r="${ri}" data-i="${i}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${pk?'#ffe600':'transparent'}" stroke-width="${pk?8:20}" style="cursor:pointer"/>`});
+  const c=S(mid(r.pts)),wd=(Math.max(...r.pts.map(p=>p[0]))-Math.min(...r.pts.map(p=>p[0])))*T.s,small=wd<r.name.length*8.5+44;
+  t+=`<g pointer-events="none"><text class="nm" x="${c[0]}" y="${c[1]-3}" ${small?'style="font-size:13px"':''}>${esc(r.name)}</text><text class="ar" x="${c[0]}" y="${c[1]+15}" ${small?'style="font-size:13px"':''}>${fArea(Math.abs(sArea(r.pts)))}</text></g>`;
+  if(on)r.pts.forEach((p,i)=>{const c=S(p);t+=`<circle data-k="pt" data-r="${ri}" data-i="${i}" cx="${c[0]}" cy="${c[1]}" r="8" fill="#ffe600" stroke="#141413" stroke-width="1.5" style="cursor:grab;touch-action:none"/>`})});
+ plan.cams.forEach(c=>{const i=photos.findIndex(p=>p.id===c.p);if(i<0)return;const p=S([c.x,c.y]);t+=`<g transform="translate(${p})" pointer-events="none"><path d="M0 0L-13 -26L13 -26Z" fill="#ffe600" opacity=".75" transform="rotate(${c.a})"/><circle r="10" fill="#ffe600" stroke="#141413"/><text class="dm" style="fill:#141413;font-weight:700">${i+1}</text></g>`});
+ const W=svg.clientWidth||600,H=svg.clientHeight||400,u=metric?3.28084:5,n=metric?'1 m':'5 ft';
+ t+=`<g transform="translate(18 ${H-14})"><path class="th" d="M0 -5V0H${u*T.s}V-5"/><text class="dm" style="text-anchor:start" x="${u*T.s+8}" y="-3">${n}</text></g>`;
+ if(plan.north!=null)t+=`<g transform="translate(${W-30} 34)"><g transform="rotate(${plan.north})"><path d="M0 -18L7 8L0 3L-7 8Z" fill="var(--ink)"/></g><text class="dm" y="24">N, approx.</text></g>`.replace('translate('+(W-30),'translate('+(W-44));
+ return f+m+ml+w+o+t};
+const draw2=(keep)=>{if(!keep)fit();svg.innerHTML='<style>'+PLANCSS+'</style>'+planSVG()};
+
+svg.addEventListener('pointerdown',e=>{const d=e.target.dataset;if(!d.k){if(sel){sel=null;draw()}return}const r=+d.r,i=+d.i,was=sel?.r===r;
+ if(d.k==='it'){const q=plan.items[i];if(e.pointerType==='mouse'||(sel?.k==='it'&&sel.i===i)){drag={k:'it',i,from:U(e.offsetX,e.offsetY),x:e.clientX,y:e.clientY,at:[q.x,q.y],snap:JSON.stringify(plan),on:false};svg.setPointerCapture(e.pointerId)}sel={k:'it',r:-1,i};draw2(true);inspect();return}
+ if(d.k==='pt'||(d.k==='room'&&(was||e.pointerType==='mouse'))){drag={k:d.k,r,i,from:U(e.offsetX,e.offsetY),x:e.clientX,y:e.clientY,held:d.k==='room'?within(plan.rooms[r]).map(t=>[t,t.x,t.y]):[],pts:plan.rooms[r].pts.map(p=>[...p]),snap:JSON.stringify(plan),on:false};svg.setPointerCapture(e.pointerId)}
+ if(d.k!=='pt'){sel={k:d.k,r,i};draw2(true);inspect()}});
+svg.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.on&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4)return;drag.on=true;const b=svg.getBoundingClientRect(),p=U(e.clientX-b.left,e.clientY-b.top),r=plan.rooms[drag.r],d=sub(p,drag.from),tol=9/T.s;
+ if(drag.k==='it'){const q=plan.items[drag.i];q.x=drag.at[0]+d[0];q.y=drag.at[1]+d[1];seat(q,plan.rooms);draw2(true);return}
+ const others=plan.rooms.flatMap((q,j)=>j===drag.r?[]:q.pts);
+ if(drag.k==='pt'){const n=[drag.pts[drag.i][0]+d[0],drag.pts[drag.i][1]+d[1]],N=drag.pts.length,near=[drag.pts[(drag.i+1)%N],drag.pts[(drag.i+N-1)%N],...others];for(const a of[0,1]){const h=near.find(q=>Math.abs(q[a]-n[a])<tol);if(h)n[a]=h[a]}
+  if(r.pts.some((q,j)=>j!==drag.i&&len(q,n)<.3))return;r.pts=drag.pts.map((q,j)=>j===drag.i?n:q);const a=drag.i,z=(drag.i+N-1)%N;for(const j of[a,z])if(r.st[j]==='m'&&Math.abs(wlen(r,j)-len(drag.pts[j],drag.pts[(j+1)%N]))>.02)r.st[j]='e'}
+ else{const m=[...d];for(const a of[0,1]){let best=tol;for(const q of drag.pts)for(const o of others){const g=o[a]-q[a]-d[a];if(Math.abs(g)<best){best=Math.abs(g);m[a]=d[a]+g}}}r.pts=drag.pts.map(q=>[q[0]+m[0],q[1]+m[1]]);for(const[t,x,y]of drag.held){t.x=x+m[0];t.y=y+m[1]}}
+ clampOps(r);draw2(true)});
+const drop=()=>{if(!drag)return;const d=drag;drag=null;if(d.on){hist.push(d.snap);plan.sample=false;commit()}};
+svg.addEventListener('pointerup',drop);svg.addEventListener('pointercancel',drop);
+
+/* ---------- inspector ---------- */
+const inspect=()=>{const el=$('insp'),r=plan.rooms[sel?.r];
+ $('hint').textContent=mode==='3d'?'Drag to turn, scroll or pinch to zoom.':'~ is estimated from photos. Yellow is confirmed by tape. ? is a wall no photo shows.';
+ if(sel?.k==='it'){const q=plan.items[sel.i];el.innerHTML=`<b>${esc(q.label||q.type)}</b><form id="itf"><div class="row"><label>Type<select id="iy">${Object.keys(ITEMS).map(t=>`<option ${t===q.type?'selected':''}>${t}</option>`).join('')}</select></label><label>Name<input id="il" maxlength="40" value="${esc(q.label)}"></label><label>Width<input id="iw" value="${esc(fmt(q.w))}"></label><label>Depth<input id="id" value="${esc(fmt(q.d))}"></label><label>Height<input id="ih" value="${esc(fmt(q.h))}"></label><label>Above floor<input id="iz" value="${esc(fmt(q.z))}"></label><label>Color<input id="ic" type="color" value="${q.color}" style="padding:4px"></label></div><p id="wErr" class="bad" style="margin:6px 0 0"></p><div class="chips"><button>Apply</button><button type="button" data-a="turn" data-i="-15">Turn left</button><button type="button" data-a="turn" data-i="15">Turn right</button><button type="button" data-a="copyit">Duplicate</button><button type="button" data-a="delit">Delete</button></div></form>`;return}
+ if(!r){el.innerHTML=`<b>Fix the scale with your tape.</b> Select any wall on the plan and type its real length. The rest of the plan resizes to match.<div class="chips">${plan.rooms.map((q,i)=>`<button data-a="room" data-i="${i}">${esc(q.name)}</button>`).join('')}</div>${plan.items?.length?`<details style="margin-top:12px"><summary style="cursor:pointer;min-height:32px">${plan.items.length} items in the plan</summary><div class="chips">${plan.items.map((q,i)=>`<button data-a="it" data-i="${i}">${esc(q.label||q.type)}</button>`).join('')}</div></details>`:''}`;return}
+ if(sel.k==='wall'){const lock=anyMeasured(r,sel.i);
+  el.innerHTML=`<b>${esc(r.name)}, wall ${sel.i+1}</b><form id="wf"><div class="row"><label>Real length<input id="wl" value="${esc(fmt(wlen(r,sel.i)))}" autocomplete="off"></label><button class="go" style="width:auto">Set length</button></div>
+  <fieldset><label><input type="radio" name="how" id="howAll" ${lock?'disabled':'checked'}>Resize the whole plan to match</label><label><input type="radio" name="how" id="howOne" ${lock?'checked':''}>Change only this wall</label></fieldset>${lock?'<small>Another wall is already confirmed, so only this one moves.</small>':''}<p id="wErr" class="bad" style="margin:6px 0 0"></p></form>
+  <div class="chips"><button data-a="op" data-t="door">Add door</button><button data-a="op" data-t="window">Add window</button><button data-a="op" data-t="opening">Add opening</button><button data-a="split">Add a corner</button><button data-a="room" data-i="${sel.r}">Edit room</button></div>`;
+ }else if(sel.k==='op'){const o=r.ops[sel.i];el.innerHTML=`<b>${esc(r.name)}, ${esc(o.type)}</b><form id="of"><div class="row"><label>Type<select id="ot">${['door','window','opening'].map(t=>`<option ${t===o.type?'selected':''}>${t}</option>`).join('')}</select></label><label>Width<input id="ow" value="${esc(fmt(o.w))}"></label><label>Height<input id="oh" value="${esc(fmt(o.h))}"></label><label>From corner<input id="oo" value="${esc(fmt(o.off))}"></label><label>Above floor<input id="os" value="${esc(fmt(o.sill))}"></label></div><p id="wErr" class="bad" style="margin:6px 0 0"></p><div class="chips"><button>Apply</button><button type="button" data-a="delop">Delete ${esc(o.type)}</button></div></form>`;
+ }else el.innerHTML=`<form id="rf"><div class="row"><label>Room name<input id="rn" value="${esc(r.name)}" maxlength="40"></label><label>Ceiling height<input id="rh" value="${esc(fmt(r.h))}"></label><button>Apply</button></div><p id="wErr" class="bad" style="margin:6px 0 0"></p></form><div class="chips">${r.pts.map((_,i)=>`<button data-a="wall" data-i="${i}">Wall ${i+1}: ${fmt(wlen(r,i))}</button>`).join('')}<button data-a="delroom">Delete room</button></div>`};
+$('insp').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i,r=plan.rooms[sel?.r];
+ if(a==='room'){sel={k:'room',r:i};draw()}
+ if(a==='it'){sel={k:'it',r:-1,i};draw()}
+ if(a==='turn')change(()=>{const q=plan.items[sel.i];q.a=(q.a+i+360)%360;seat(q,plan.rooms)});
+ if(a==='copyit')change(()=>{const q={...plan.items[sel.i],id:uid()};q.x+=1;q.y+=1;plan.items.push(q);seat(q,plan.rooms);sel={k:'it',r:-1,i:plan.items.length-1}});
+ if(a==='delit')change(()=>{plan.items.splice(sel.i,1);sel=null});
+ if(a==='wall'){sel={k:'wall',r:sel.r,i};draw()}
+ if(a==='op')change(()=>{const t=b.dataset.t,L=wlen(r,sel.i),w=Math.min({door:2.67,window:3,opening:3.5}[t],L*.9);r.ops.push(op(t,sel.i,(L-w)/2,w,t==='window'?4:6.67,t==='window'?3:0));sel={k:'op',r:sel.r,i:r.ops.length-1}});
+ if(a==='split')change(()=>{const j=sel.i,v=wall(r,j),h=v.L/2;r.pts.splice(j+1,0,[(v.a[0]+v.b[0])/2,(v.a[1]+v.b[1])/2]);r.st.splice(j,1,'e','e');r.wf?.splice(j,1,r.wf[j],r.wf[j]);for(const o of r.ops)if(o.wall>j)o.wall++;else if(o.wall===j&&o.off+o.w/2>h){o.wall++;o.off-=h}clampOps(r);sel={k:'room',r:sel.r}});
+ if(a==='delop')change(()=>{r.ops.splice(sel.i,1);sel={k:'room',r:sel.r}});
+ if(a==='delroom')change(()=>{plan.rooms.splice(sel.r,1);sel=null})});
+$('insp').addEventListener('submit',e=>{e.preventDefault();const r=plan.rooms[sel.r],err='Type a length like 12′4″, 12.5 ft or 3.76 m.';
+ if(e.target.id==='itf'){const v=['iw','id','ih','iz'].map(i=>parse($(i).value));if(v.some(x=>!(x>=0&&x<100))||v[0]<.05||v[1]<.05||v[2]<.01)return $('wErr').textContent=err;return change(()=>{const q=plan.items[sel.i];Object.assign(q,{type:$('iy').value,label:$('il').value.trim(),w:v[0],d:v[1],h:v[2],z:v[3],color:$('ic').value});seat(q,plan.rooms)})}
+ if(e.target.id==='wf'){const L=parse($('wl').value);if(!(L>=.5&&L<=300))return $('wErr').textContent=err;const all=$('howAll').checked;return change(()=>setWall(r,sel.i,L,all))}
+ if(e.target.id==='rf'){const h=parse($('rh').value);if(!(h>=4&&h<=60))return $('wErr').textContent=err;return change(()=>{r.name=$('rn').value.trim()||'Room';r.h=h})}
+ const v=['ow','oh','oo','os'].map(i=>parse($(i).value));if(v.some(x=>!(x>=0&&x<100))||v[0]<.3||v[1]<.3)return $('wErr').textContent=err;change(()=>{Object.assign(r.ops[sel.i],{type:$('ot').value,w:v[0],h:v[1],off:v[2],sill:v[3]});clampOps(r)})});
+
+/* ---------- 3D ---------- */
+let G=null;
+const init3=()=>{if(G||!window.THREE)return G;const box=$('three');let gl;try{gl=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch{return null}
+ gl.setPixelRatio(Math.min(devicePixelRatio,2));gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;box.append(gl.domElement);
+ const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.1,2000),c=new THREE.OrbitControls(cam,gl.domElement);c.maxPolarAngle=Math.PI/2-.03;
+ sc.add(new THREE.HemisphereLight(0xffffff,0xc4c1ba,.76));const sun=new THREE.DirectionalLight(0xffffff,.38);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sc.add(sun,sun.target);
+ G={gl,sc,cam,c,sun,root:null,walls:[]};c.addEventListener('change',render3);return G};
+const render3=()=>{if(!G||mode!=='3d')return;for(const w of G.walls)w.g.visible=!cutaway||(G.cam.position.x-w.m[0])*w.n[0]+(G.cam.position.z-w.m[1])*w.n[1]<0;G.gl.render(G.sc,G.cam)};
+const label3=(txt,hot)=>{const c=document.createElement('canvas'),x=c.getContext('2d'),f='500 44px "Hanken Grotesk",Arial';x.font=f;c.width=x.measureText(txt).width+28;c.height=62;x.fillStyle=hot?'#ffe600':'#ffffff';x.fillRect(0,0,c.width,62);x.font=f;x.fillStyle='#141413';x.textBaseline='middle';x.fillText(txt,14,33);const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false}));s.scale.set(c.width/62,1,1);return s};
+const TH=.36;
+const wallBoxes=(r,i)=>{const L=wlen(r,i),out=[];let t=-TH/2;const add=(a,b,lo,hi)=>{if(b-a>.02&&hi-lo>.02)out.push([a,b,lo,hi])};for(const g of gaps(r,i)){add(t,g.t0,0,r.h);const s=Math.max(t,g.t0);add(s,g.t1,0,Math.min(g.lo,r.h));add(s,g.t1,Math.min(g.hi,r.h),r.h);t=Math.max(t,g.t1)}add(t,L+TH/2,0,r.h);return out};
+const mesh3=(r,i,[a,b,lo,hi],mat)=>{const v=wall(r,i),m=new THREE.Mesh(new THREE.BoxGeometry(b-a,hi-lo,TH),mat),t=(a+b)/2;m.position.set(v.a[0]+v.d[0]*t+v.n[0]*TH/2,(lo+hi)/2,v.a[1]+v.d[1]*t+v.n[1]*TH/2);m.rotation.y=-Math.atan2(v.d[1],v.d[0]);m.castShadow=m.receiveShadow=true;return m};
+/* vertical wood slats on the room side of a wall */
+const slats=(r,i,[a,b,lo,hi],color)=>{a=Math.max(a,0);b=Math.min(b,wlen(r,i));const v=wall(r,i),n=Math.max(1,Math.floor((b-a)/.16)),m=new THREE.InstancedMesh(new THREE.BoxGeometry(.09,hi-lo,.07),new THREE.MeshLambertMaterial({color:new THREE.Color(color).multiplyScalar(1.25)}),n),o=new THREE.Object3D();for(let k=0;k<n;k++){const t=a+(k+.5)*(b-a)/n;o.position.set(v.a[0]+v.d[0]*t-v.n[0]*.035,(lo+hi)/2,v.a[1]+v.d[1]*t-v.n[1]*.035);o.rotation.y=-Math.atan2(v.d[1],v.d[0]);o.updateMatrix();m.setMatrixAt(k,o.matrix)}return m};
+const door3=(r,o)=>{const g=new THREE.Group(),v=wall(r,o.wall),M=(k)=>new THREE.MeshLambertMaterial({color:k}),c=o.color||'#e9e7e1',leaf=M(c),trim=M(new THREE.Color(c).multiplyScalar(.82)),inset=M(new THREE.Color(c).multiplyScalar(.9)),B=(w,h,d,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y+h/2,z);q.castShadow=q.receiveShadow=true;g.add(q)},W=o.w,H=o.h;
+ B(W-.06,H-.04,.14,0,.02,TH/2,leaf);for(const z of[TH/2-.08,TH/2+.08]){for(const x of[-1,1])for(const[y,h]of[[.08,.3],[.44,.27],[.76,.17]])B(W*.34,H*h,.03,x*W*.22,H*y,z,inset);B(.17,.17,.16,W*.4,3,z+Math.sign(z-TH/2)*.07,M('#77736a'))}
+ for(const x of[-1,1])B(.24,H+.24,TH+.12,x*(W/2+.12),0,TH/2,trim);B(W+.48,.24,TH+.12,0,H,TH/2,trim);
+ const t=o.off+W/2;g.position.set(v.a[0]+v.d[0]*t,0,v.a[1]+v.d[1]*t);g.rotation.y=Math.atan2(v.n[0],v.n[1]);return g};
+const draw3=refit=>{if(!init3()){$('three').innerHTML='<p style="padding:20px">3D is unavailable in this browser.</p>';return}const g=G;if(g.root){g.sc.remove(g.root);g.root.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose?.()})}
+ const root=g.root=new THREE.Group();g.walls=[];const wm=new THREE.MeshLambertMaterial({color:0xf4f4f0}),sm=new THREE.MeshLambertMaterial({color:0x22221f}),gm=new THREE.MeshLambertMaterial({color:0x9ec4d6,transparent:true,opacity:.4});
+ plan.rooms.forEach((r,ri)=>{const w0=g.walls.length,sh=new THREE.Shape(r.pts.map(p=>new THREE.Vector2(p[0],p[1]))),f=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshLambertMaterial({map:floorTexture(r.floor?.m||'wood',r.floor?.c||'#b8a78f'),side:THREE.DoubleSide}));f.rotation.x=Math.PI/2;f.receiveShadow=true;root.add(f);
+  r.pts.forEach((_,i)=>{const v=wall(r,i),w=new THREE.Group(),boxes=wallBoxes(r,i),fin=r.wf?.[i],mt=fin?new THREE.MeshLambertMaterial({color:fin.c}):wm;for(const b of boxes){w.add(mesh3(r,i,b,mt));if(fin?.s==='slats')w.add(slats(r,i,b,fin.c));if(b[2]===0)root.add(mesh3(r,i,[b[0],b[1],-.02,.3],sm))}
+   const lb=label3((r.st[i]==='m'?'':r.st[i]==='n'?'?':'~')+fmt(v.L),r.st[i]==='m');lb.position.set((v.a[0]+v.b[0])/2-v.n[0]*.5,r.h*.55,(v.a[1]+v.b[1])/2-v.n[1]*.5);if(v.L>3.2)w.add(lb);
+   root.add(w);g.walls.push({g:w,m:[(v.a[0]+v.b[0])/2,(v.a[1]+v.b[1])/2],n:v.n})});
+  r.ops.filter(o=>o.type==='window').forEach(o=>{const m=mesh3(r,o.wall,[o.off,o.off+o.w,o.sill,Math.min(o.sill+o.h,r.h)],gm);m.castShadow=false;m.scale.z=.15;g.walls[w0+o.wall].g.add(m)});
+  r.ops.filter(o=>o.type==='door').forEach(o=>root.add(door3(r,o)));
+  const n=label3(r.name),c=mid(r.pts);n.position.set(c[0],.7,c[1]);n.scale.multiplyScalar(1.15);root.add(n)});
+ plan.items.forEach(t=>{let host=root;if(t.z>2.8&&t.type!=='light'){let k=0;plan.rooms.forEach(r=>{const mine=inside([t.x,t.y],r.pts);r.pts.forEach((_,i)=>{const v=wall(r,i),q=(t.x-v.a[0])*v.d[0]+(t.y-v.a[1])*v.d[1],far=-((t.x-v.a[0])*v.n[0]+(t.y-v.a[1])*v.n[1]);if(mine&&q>=0&&q<=v.L&&far<Math.min(t.w,t.d)/2+.4)host=g.walls[k].g;k++})})}host.add(buildItem(t))});
+ g.sc.add(root);const P=plan.rooms.flatMap(r=>r.pts);if(P.length){const xs=P.map(p=>p[0]),zs=P.map(p=>p[1]),x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2,s=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs),10)+Math.max(...plan.rooms.map(r=>r.h))*.45;
+  g.sun.position.set(x-s*.5,s*1.5,z+s*.35);g.sun.target.position.set(x,0,z);Object.assign(g.sun.shadow.camera,{left:-s,right:s,top:s,bottom:-s,near:1,far:s*4});g.sun.shadow.camera.updateProjectionMatrix();
+  if(refit){const k=Math.max(1,1.25/(($('view').clientWidth/$('view').clientHeight)||1));g.c.target.set(x,2,z);g.cam.position.set(x+s*.55*k,s*1.35*k,z+s*1.15*k)}}
+ size3()};
+const size3=()=>{if(!G||mode!=='3d')return;const b=$('view');G.gl.setSize(b.clientWidth,b.clientHeight);G.cam.aspect=b.clientWidth/b.clientHeight;G.cam.updateProjectionMatrix();G.c.update();render3()};
+const show=m=>{mode=m;svg.style.display=m==='2d'?'':'none';$('three').hidden=m!=='3d';$('cut').hidden=m!=='3d';$('v2').setAttribute('aria-pressed',m==='2d');$('v3').setAttribute('aria-pressed',m==='3d');if(m==='3d')draw3(true);draw()};
+
+/* ---------- everything else on the page ---------- */
+const stats=r=>{const per=r.pts.reduce((s,_,i)=>s+wlen(r,i),0),holes=r.pts.reduce((s,_,i)=>s+gaps(r,i).reduce((a,g)=>a+(g.t1-g.t0)*Math.max(0,Math.min(g.hi,r.h)-g.lo),0),0);return{a:Math.abs(sArea(r.pts)),per,wa:Math.max(0,per*r.h-holes)}};
+const draw=()=>{plan.items||=[];if(sel&&!(sel.k==='it'?plan.items[sel.i]:plan.rooms[sel.r]))sel=null;if(mode==='2d')draw2();else draw3();inspect();$('undo').disabled=!hist.length;$('unit').textContent=metric?'Use feet':'Use meters';$('sampleTag').hidden=!plan.sample;
+ const st=plan.rooms.map(stats);$('rows').innerHTML=plan.rooms.map((r,i)=>`<tr><td data-l="Room">${esc(r.name)}</td><td data-l="Floor">${fArea(st[i].a)}</td><td data-l="Perimeter">${fmt(st[i].per)}</td><td data-l="Ceiling">${fmt(r.h)}</td><td data-l="Wall area">${fArea(st[i].wa)}</td></tr>`).join('');
+ const sum=k=>st.reduce((s,x)=>s+x[k],0);$('foot').innerHTML=st.length>1?`<tr><td data-l="">Total</td><td data-l="Floor">${fArea(sum('a'))}</td><td data-l="Perimeter">${fmt(sum('per'))}</td><td data-l=""></td><td data-l="Wall area">${fArea(sum('wa'))}</td></tr>`:'';
+ const all=plan.rooms.flatMap(r=>r.st),m=all.filter(s=>s==='m').length,n=all.filter(s=>s==='n').length;
+ $('sure').textContent=`${m} of ${all.length} walls confirmed by tape.`+(n?` ${n} not shown in any photo, so ${n>1?'they are guesses':'it is a guess'}.`:'')+(m<all.length?' Measure before you order material.':'');
+ $('basis').textContent=plan.basis||'';$('missing').innerHTML=(plan.missing||[]).map(x=>`<li>${esc(x)}</li>`).join('');buttons()};
+const buttons=()=>{const ok=!!ask&&photos.some(p=>p.src)&&!busy;$('run').disabled=!ok;$('fixGo').disabled=!ok||plan.sample;$('run').hidden=busy;$('stop').hidden=!busy};
+const say=(t,bad)=>{for(const i of['msg','msgP']){$(i).textContent=t;$(i).classList.toggle('bad',!!bad)}};
+$('v2').onclick=()=>show('2d');$('v3').onclick=()=>show('3d');
+$('cut').onclick=()=>{cutaway=!cutaway;$('cut').textContent=cutaway?'Show all walls':'Hide near walls';render3()};
+$('undo').onclick=()=>{if(!hist.length)return;plan=JSON.parse(hist.pop());sel=null;commit()};
+$('unit').onclick=()=>{metric=!metric;store.set('fp-unit',metric?'m':'ft');draw()};
+$('add').onclick=()=>change(()=>{const P=plan.rooms.flatMap(r=>r.pts),x=P.length?Math.max(...P.map(p=>p[0])):0,y=P.length?Math.min(...P.map(p=>p[1])):0;plan.rooms.push(R('Room '+(plan.rooms.length+1),[[x,y],[x+10,y],[x+10,y+10],[x,y+10]]));sel={k:'room',r:plan.rooms.length-1}});
+
+$('addIt').onclick=()=>change(()=>{const c=plan.rooms[0]?mid(plan.rooms[sel?.r>=0?sel.r:0].pts):[0,0];plan.items.push(mk('table',c[0],c[1]));sel={k:'it',r:-1,i:plan.items.length-1}});
+
+/* ---------- photos ---------- */
+let db=null,assets=null,ask=null,saver=null,maxPics=20;
+const pics=()=>{const h=photos.map((p,i)=>`<div class="pic"><img alt="Photo ${i+1}" src="${esc(p.src)}"><b>${i+1}</b><button data-del="${esc(p.id)}" aria-label="Remove photo ${i+1}">×</button></div>`).join('');$('picsD').innerHTML=$('picsP').innerHTML=h;
+ const g=photos.filter(p=>p.lat!=null),w=$('where');w.textContent='';
+ if(photos.length){const far=g.some(p=>meters(g[0],p).d>150);w.textContent=far?'These photos come from places more than 150 m apart. Keep one property at a time. ':g.length?`${g.length} of ${photos.length} photos have a location. `:'No location is saved in these photos. The plan still works without it. ';
+  if(g.length){const a=document.createElement('a');a.href=`https://www.google.com/maps?q=${+g[0].lat},${+g[0].lon}`;a.textContent='Open on map';a.target='_blank';a.rel='noopener';w.append(a)}
+  if(photos.length>maxPics)w.append(` Claude reads the first ${maxPics}.`)}
+ buttons();if(mode==='2d'&&!drag)draw2()};
+const meters=(a,b)=>{const y=(b.lat-a.lat)*111320,x=(b.lon-a.lon)*111320*Math.cos(a.lat*Math.PI/180);return{x,y,d:Math.hypot(x,y)}};
+const prep=async f=>{let m={};try{m=await exifr.parse(f,{tiff:true,exif:true,gps:true})||{}}catch{}
+ const u=URL.createObjectURL(f),im=new Image();try{im.src=u;await im.decode()}catch{URL.revokeObjectURL(u);throw Error('format')}
+ const k=Math.min(1,1800/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=im.naturalWidth*k;c.height=im.naturalHeight*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+ const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.86)),fin=v=>typeof v==='number'&&Number.isFinite(v)?v:null,t=m.DateTimeOriginal instanceof Date&&!isNaN(m.DateTimeOriginal)?m.DateTimeOriginal.getTime():null;
+ return{blob,meta:{w:c.width,h:c.height,lat:fin(m.latitude),lon:fin(m.longitude),dir:fin(m.GPSImgDirection),f35:fin(m.FocalLengthIn35mmFormat),taken:t}}};
+const addFiles=async list=>{const files=[...list];let ok=0,bad=0,why='';for(let i=0;i<files.length;i++){say(`Adding photo ${i+1} of ${files.length}…`);
+  try{const{blob,meta}=await prep(files[i]),id=uid(),row={...meta,at:Date.now()+i};
+   if(db&&assets){const a=await assets.upload(blob,{type:'image/jpeg'});try{await db.doc('photos/'+id).set({...row,asset:a.id})}catch(e){assets.delete(a.id).catch(()=>{});throw e}}
+   else{photos.push({...row,id,blob,src:URL.createObjectURL(blob)});order();pics()}ok++}
+  catch(e){bad++;why=e.message==='format'?'This browser can’t open that format. Save it as JPEG and try again.':e.code==='quota_or_state'?'Photo storage is full. Remove some photos first.':'The upload failed. Try again.'}}
+ say((ok?`${ok} photo${ok>1?'s':''} added. `:'')+(bad?`${bad} not added. ${why}`:''),bad)};
+const order=()=>photos.sort((a,b)=>(a.taken||a.at)-(b.taken||b.at)||a.at-b.at);
+for(const i of['fileD','fileP'])$(i).onchange=async e=>{const f=[...e.target.files];e.target.value='';if(f.length)await addFiles(f)};
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();const f=[...e.dataTransfer.files].filter(f=>f.type.startsWith('image/')||/\.hei[cf]$/i.test(f.name));if(f.length)addFiles(f)});
+for(const i of['picsD','picsP'])$(i).onclick=async e=>{const id=e.target.dataset.del,p=photos.find(p=>p.id===id);if(!p)return;try{if(p.asset){await db.doc('photos/'+id).delete();assets?.delete(p.asset).catch(()=>{})}else{photos=photos.filter(q=>q!==p);pics()}}catch{say('That photo could not be removed. Try again.',true)}};
+const blobOf=async p=>{if(p.blob)return p.blob;const r=await fetch(p.src);if(!r.ok)throw{code:'photo_missing'};return p.blob=await r.blob()};
+
+/* ---------- the agent ---------- */
+const prompt=(use,fix)=>{const g=use.find(p=>p.lat!=null);
+return`You are a surveyor drawing a measured floor plan from ${use.length} photo${use.length>1?'s':''} of one property. The images are attached in order: photo 1, photo 2, and so on.
+
+PHOTO DATA
+${use.map((p,i)=>{let s=`Photo ${i+1}: ${p.w}x${p.h}px`;if(p.f35){const a=(p.w>=p.h?36:24)/2/p.f35;s+=`, horizontal field of view about ${Math.round(2*Math.atan(a)*180/Math.PI)} degrees`}if(p.dir!=null)s+=`, compass heading ${Math.round(p.dir)} degrees (can be 20+ degrees off indoors)`;if(g&&p!==g&&p.lat!=null){const m=meters(g,p);s+=`, GPS ${Math.round(m.x)} m east and ${Math.round(m.y)} m north of the first located photo (error 5 to 30 m, never use it for wall lengths)`}return s}).join('\n')}
+
+WHAT THE PERSON KNOWS (data from the person; their real measurements outrank your estimates)
+${JSON.stringify($('known').value.trim()||'nothing given')}
+${fix?`\nCURRENT PLAN, in the output format, with walls marked "measured" confirmed by tape\n${JSON.stringify(toModel(use))}\n\nCORRECTION REQUESTED\n${JSON.stringify(fix)}\nReturn the whole corrected plan. Keep every room id, keep the exact length of measured walls, and change only what the correction requires.\n`:''}
+HOW TO WORK
+1. Decide which photos show the same room. Match doors, windows, furniture, floor and trim between photos so that one room is never drawn twice.
+2. Set the scale from things of standard size: interior door leaf 80 in high and 28 to 36 in wide, kitchen counter 36 in high, base cabinet 24 in deep, outlet plates 4.5 in high, stair risers 7 to 7.75 in, common tile and plank sizes, beds, appliances. Cross-check at least two. Ceilings are often 8, 9 or 10 ft: use one only when the photo agrees.
+3. Use perspective and the field of view to find each wall length and each camera position. Wide-angle phone lenses make rooms look longer than they are: correct for that.
+4. Join rooms through the doorways seen in the photos. Adjoining rooms share the same wall line. Rooms never overlap.
+5. If the photos do not show an indoor space, return an empty rooms list and say so in basis. Never invent rooms that no photo shows or implies.
+
+6. List the furniture and fixtures you can see, up to 60: every desk, chair, monitor, laptop, TV, sofa, bed, cabinet, cart, appliance, air conditioner, ceiling light, plumbing fixture and plant, one entry each. Match each across photos so nothing is listed twice, and place it against the correct wall and in the right order along it. Skip people, clothes, cups and other small loose things. Put monitors and laptops on their desk (z = desk height) and chairs at their desks. Desks do not overlap each other.
+7. Read the finishes: floor material and color, and the color of each wall. Colors are the true surface color in even light, not in shadow.
+8. If no field of view is given, judge it from the photo. Stretched objects at the edges mean an ultra-wide lens of about 100 to 120 degrees, which makes a room look much bigger than it is.
+
+COORDINATES: feet, decimals allowed. x grows right, y grows DOWN the page. corners go clockwise as seen on the page. Wall 0 runs from corner 0 to corner 1, and so on; the last wall returns to corner 0. offset is measured along the wall from its first corner to the near edge of the opening. List each door once, on one of its two rooms. Camera angle is the viewing direction in degrees clockwise from up the page.
+OBJECTS: x,y is the center of the footprint, z is the height of its lowest point above the floor. width runs side to side, depth front to back, before turning. angle is the way its FRONT faces, clockwise from up the page (0 up, 90 right, 180 down, 270 left). The front is: for a TV, monitor or laptop, the screen side; for a chair, sofa or toilet, the way a seated person looks; for a desk, the side the person sits at; for a bed, the foot; otherwise the side you use. A TV on the wall at the top of the page has angle 180. A person at a desk faces their monitor, so the chair angle is opposite to the monitor angle.
+
+Reply with only this JSON:
+{"rooms":[{"id":"r1","name":"Bedroom","corners":[[0,0],[12,0],[12,10],[0,10]],"height":8,"walls":["seen","seen","not_visible","seen"],"openings":[{"type":"door|window|opening","wall":0,"offset":2,"width":2.67,"height":6.67,"sill":0,"color":"#f0efea"}],"floor":{"material":"wood|tile|carpet|concrete","color":"#b0a596"},"wall_finish":[{"color":"#eeeeea","style":"plain|slats"}]}],"objects":[{"type":"${Object.keys(ITEMS).join('|')}","label":"Brown sofa","x":4,"y":3,"z":0,"width":6,"depth":2.8,"height":2.6,"angle":180,"color":"#9a5232","shape":"only for light: hex|panel|round"}],"cameras":[{"photo":1,"x":1,"y":9,"angle":45}],"basis":"One or two plain sentences: what set the scale and the likely error in percent.","missing":["Up to 5 short requests for a specific photo or tape measurement that would improve this plan most"]}
+walls has one entry per wall: "seen" if any photo shows it, otherwise "not_visible". wall_finish has one entry per wall. Use slats for vertical wood strips or fluted panels.`};
+const toModel=use=>({rooms:plan.rooms.map(r=>({id:r.id,name:r.name,corners:r.pts.map(p=>p.map(v=>+v.toFixed(3))),height:+r.h.toFixed(2),walls:r.st.map(s=>({m:'measured',n:'not_visible',e:'seen'})[s]),openings:r.ops.map(o=>({type:o.type,wall:o.wall,offset:+o.off.toFixed(2),width:+o.w.toFixed(2),height:+o.h.toFixed(2),sill:+o.sill.toFixed(2),color:o.color})),floor:r.floor&&{material:r.floor.m,color:r.floor.c},wall_finish:r.wf?.map(f=>({color:f.c,style:f.s}))})),objects:plan.items.map(t=>({type:t.type,label:t.label,x:+t.x.toFixed(2),y:+t.y.toFixed(2),z:+t.z.toFixed(2),width:+t.w.toFixed(2),depth:+t.d.toFixed(2),height:+t.h.toFixed(2),angle:t.a,color:t.color,shape:t.shape})),cameras:plan.cams.map(c=>({photo:use.findIndex(p=>p.id===c.p)+1,x:c.x,y:c.y,angle:c.a})).filter(c=>c.photo)});
+/* Claude's answer is checked field by field. Only a person can mark a wall as measured. */
+const fromModel=(j,use,old)=>{const rooms=(Array.isArray(j?.rooms)?j.rooms:[]).slice(0,40).map(q=>{const pts=(Array.isArray(q?.corners)?q.corners:[]).filter(p=>Array.isArray(p)&&p.length>1&&p.every(v=>Number.isFinite(+v))).map(p=>[num(p[0],0,-1000,1000),num(p[1],0,-1000,1000)]);if(pts.length<3||pts.length>40||Math.abs(sArea(pts))<2)return null;
+  const id=String(q.id||uid()).slice(0,20),r={id,name:String(q.name||'Room').slice(0,40),h:num(q.height,8,4,60),pts,st:pts.map((_,i)=>q.walls?.[i]==='not_visible'?'n':'e'),ops:[]},o=old?.rooms.find(x=>x.id===id);
+  if(o)r.st=r.st.map((s,i)=>o.st.some((m,k)=>m==='m'&&Math.abs(wlen(o,k)-wlen(r,i))<.05&&Math.abs(wall(o,k).n[0]-wall(r,i).n[0])+Math.abs(wall(o,k).n[1]-wall(r,i).n[1])<.1)?'m':s);
+  for(const x of(Array.isArray(q.openings)?q.openings:[]).slice(0,30)){const w=Math.floor(+x?.wall);if(!(w>=0&&w<pts.length))continue;const t=['door','window','opening'].includes(x.type)?x.type:'opening';r.ops.push(op(t,w,num(x.offset,0,0,500),num(x.width,2.67,.3,60),num(x.height,t==='window'?4:6.67,.3,40),num(x.sill,t==='window'?3:0,0,30)));const oc=hex(x.color);if(oc)r.ops[r.ops.length-1].color=oc}
+  if(q.floor)r.floor={m:['wood','tile','carpet','concrete'].includes(q.floor.material)?q.floor.material:'wood',c:hex(q.floor.color,'#b8a78f')};if(Array.isArray(q.wall_finish))r.wf=pts.map((_,i)=>({c:hex(q.wall_finish[i]?.color,'#eeeeea'),s:q.wall_finish[i]?.style==='slats'?'slats':'plain'}));
+  clampOps(r);return r}).filter(Boolean);
+ const items=(Array.isArray(j?.objects)?j.objects:[]).slice(0,80).filter(t=>t&&Number.isFinite(+t.x)&&Number.isFinite(+t.y)).map(t=>{const type=Object.hasOwn(ITEMS,t.type)?t.type:'other',[w,d,h,c]=ITEMS[type],o={id:uid(),type,label:String(t.label||'').slice(0,40),x:num(t.x,0,-1000,1000),y:num(t.y,0,-1000,1000),z:num(t.z,0,0,40),a:((num(t.angle,0,-720,720)%360)+360)%360,w:num(t.width,w,.05,60),d:num(t.depth,d,.05,60),h:num(t.height,h,.02,30),color:hex(t.color,c)};if(type==='light')o.shape=['hex','panel','round'].includes(t.shape)?t.shape:'panel';seat(o,rooms);return o});
+ const cams=(Array.isArray(j?.cameras)?j.cameras:[]).filter(c=>use[c?.photo-1]).map(c=>({p:use[c.photo-1].id,x:num(c.x,0,-1000,1000),y:num(c.y,0,-1000,1000),a:num(c.angle,0,-360,720)}));
+ let sx=0,sy=0,n=0;for(const c of cams){const d=use.find(p=>p.id===c.p).dir;if(d!=null){const a=(c.a-d)*Math.PI/180;sx+=Math.cos(a);sy+=Math.sin(a);n++}}
+ return{sample:false,rooms,items,cams,north:n&&Math.hypot(sx,sy)/n>.6?Math.round(Math.atan2(sy,sx)*180/Math.PI):null,basis:String(j?.basis||'').slice(0,600),missing:(Array.isArray(j?.missing)?j.missing:[]).slice(0,5).map(x=>String(x).slice(0,240))}};
+const WHY={not_granted:'Claude was not allowed on this page, so the photos were not read. Reload to be asked again.',sampling_disabled:'Claude isn’t available for this account.',rate_limited:'You’ve reached a usage limit. Wait a little, then try again.',session_expired:'Sign in to Claude again, then retry.',image_rejected:'One of the photos couldn’t be read. Remove it and try again.',images_unavailable:'This view can’t send photos to Claude. Open the page on claude.ai.',invalid_json:'The answer came back incomplete. Try again, or use fewer photos.',refused:'Claude declined these photos. Try different ones.',local_claude:'Claude Code on this computer isn’t installed or signed in. Open Terminal, run claude, sign in, then try again.',photo_missing:'A photo is no longer stored. Remove it and add it again.'};
+let ctl=null;
+const run=async(fix,job)=>{if(busy||!ask)return;const use=job?job.photos.map(id=>photos.find(p=>p.id===id)||{id,dir:null}):photos.slice(0,maxPics),old=plan;busy=true;ctl=new AbortController();buttons();const t0=job?job.started:Date.now(),tick=()=>say(`${wrote?'Drawing rooms':'Studying'} ${use.length} photo${use.length>1?'s':''}… ${Math.round((Date.now()-t0)/1000)}s`);let wrote=false;tick();const iv=setInterval(tick,1000);
+ try{const images=job?[]:await Promise.all(use.map(blobOf)),j=await ask.json(job?'':prompt(use,fix),{images,job:{resume:!!job,photos:use.map(p=>p.id),fix:fix||''},modelTier:'complex',cache:false,signal:ctl.signal,onText:()=>{wrote=true}});
+  const p=fromModel(j,use,fix?old:null);if(!p.rooms.length){say(p.basis||'No rooms were found in these photos. Add photos that show the walls and floor.',true);return}
+  push();plan=p;sel=null;commit();ask.done?.();say(`Done. ${p.rooms.length} room${p.rooms.length>1?'s':''} and ${p.items.length} items drawn. Now select a wall and enter its real length.`);if(fix)$('fix').value=''}
+ catch(e){if(e?.code==='cancelled')say('Stopped. The plan was not changed.');else say(WHY[e?.code]||'The photos couldn’t be read this time. Try again.',true)}
+ finally{clearInterval(iv);busy=false;ctl=null;buttons()}};
+/* on the local server a drawing keeps going during a reload; pick it up again */
+let asked=false;
+const resume=async()=>{if(asked||!ask?.running||location.hash==='#upload'||!photos.length)return;asked=true;const j=await ask.running().catch(()=>null);if(j)run(j.fix,j)};
+$('run').onclick=()=>run();$('stop').onclick=()=>ctl?.abort();$('fixGo').onclick=()=>{const t=$('fix').value.trim();if(t)run(t);else $('fix').focus()};
+
+/* ---------- saving ---------- */
+let rev=null,saveT=null,writing=false,again=false;
+const savePlan=()=>{clearTimeout(saveT);saveT=setTimeout(flush,150)};
+/* what you were looking at survives a reload: view, 3D angle, selection, undo steps, unsent correction */
+const keepUI=()=>{if(saveT){clearTimeout(saveT);flush()}if(!loaded)return;store.set('fp-ui',JSON.stringify({rev,mode,cutaway,sel,hist:hist.slice(-20),fix:$('fix').value,cam:G&&[...G.cam.position.toArray(),...G.c.target.toArray()]}))};
+let loaded=false;
+const restoreUI=()=>{if(loaded)return;loaded=true;let u;try{u=JSON.parse(store.get('fp-ui'))}catch{}if(!u)return;
+ if(u.rev===rev){hist=Array.isArray(u.hist)?u.hist:[];if(u.sel&&(u.sel.k==='it'?plan.items?.[u.sel.i]:plan.rooms[u.sel.r]))sel=u.sel}
+ if(u.fix)$('fix').value=u.fix;cutaway=u.cutaway!==false;$('cut').textContent=cutaway?'Show all walls':'Hide near walls';
+ if(u.mode==='3d'&&location.hash!=='#upload'){show('3d');if(G&&u.cam?.length===6&&u.cam.every(Number.isFinite)){G.cam.position.fromArray(u.cam);G.c.target.fromArray(u.cam,3);G.c.update();render3()}}};
+addEventListener('pagehide',keepUI);document.addEventListener('visibilitychange',()=>{if(document.hidden)keepUI()});
+const flush=async()=>{saveT=null;if(!db||plan.sample)return;if(writing){again=true;return}writing=true;rev=uid();try{await db.doc('plans/current').set({rev,json:JSON.stringify(plan)})}catch{say('The last change isn’t saved yet. Make another edit to retry.',true)}writing=false;if(again){again=false;flush()}};
+document.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const k=b.dataset.save;let data;
+ if(k==='csv'){const q=s=>'"'+String(s).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';data='Room,Floor sq ft,Perimeter ft,Ceiling ft,Wall area sq ft,Walls ft (~ estimated; ? not visible)\n'+plan.rooms.map(r=>{const s=stats(r);return[q(r.name),s.a.toFixed(1),s.per.toFixed(2),r.h.toFixed(2),s.wa.toFixed(1),q('Walls: '+r.pts.map((_,i)=>(r.st[i]==='m'?'':r.st[i]==='n'?'?':'~')+wlen(r,i).toFixed(2)).join('; '))].join()}).join('\n')}
+ if(k==='svg'){const s=sel,m=mode;sel=null;if(m==='3d')svg.style.display='';fit();data=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${svg.clientWidth} ${svg.clientHeight}"><style>svg{--ink:#141413;--floor:#f7f7f4;--soft:#5c5c57;background:#fff}${PLANCSS}</style>${planSVG()}</svg>`;sel=s;if(m==='3d')svg.style.display='none'}
+ if(k==='stl'){if(!window.THREE)return;const out=['solid plan'],v=new THREE.Vector3(),mat=new THREE.MeshBasicMaterial();const put=m=>{const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry,p=g.attributes.position;for(let t=0;t<p.count;t+=3){out.push('facet normal 0 0 0','outer loop');for(let a=0;a<3;a++){v.fromBufferAttribute(p,t+a).applyMatrix4(m.matrixWorld).multiplyScalar(304.8);out.push(`vertex ${v.x.toFixed(2)} ${(-v.z).toFixed(2)} ${v.y.toFixed(2)}`)}out.push('endloop','endfacet')}};plan.rooms.forEach(r=>{r.pts.forEach((_,i)=>wallBoxes(r,i).forEach(b=>{const m=mesh3(r,i,b,mat);m.updateMatrixWorld();put(m)}));r.ops.filter(o=>o.type==='door').forEach(o=>{const g=door3(r,o);g.updateMatrixWorld(true);g.traverse(m=>m.isMesh&&put(m))})});plan.items.filter(t=>t.type!=='light').forEach(t=>{const g=buildItem(t);g.updateMatrixWorld(true);g.traverse(m=>m.isMesh&&put(m))});out.push('endsolid plan');data=out.join('\n')}
+ try{await saver.save({filename:'floor-plan.'+k,data});$('saveMsg').textContent=k==='stl'?'Saved. The model is in millimeters.':'Saved.'}catch(e){$('saveMsg').textContent=e?.code==='declined'?'Not saved.':'This view couldn’t save the file.'}});
+
+/* ---------- start ---------- */
+const route=()=>{const p=location.hash==='#upload';$('phone').hidden=!p;$('desk').hidden=p;if(!p)draw()};
+addEventListener('hashchange',route);$('toFull').onclick=()=>{location.hash='plan'};
+$('known').value=store.get('fp-known')||'';$('known').oninput=()=>store.set('fp-known',$('known').value);
+const ro=new ResizeObserver(()=>{if($('desk').hidden||drag)return;if(mode==='2d')draw2();else size3()});ro.observe($('view'));
+route();
+window.claude?.hot?.snapshot(()=>({fix:$('fix').value,mode}));window.claude?.hot?.ready?.(d=>{if(d?.fix)$('fix').value=d.fix;if(d?.mode==='3d')show('3d')});
+const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+use('sample').then(async s=>{const l=s&&await s.limits().catch(()=>null);if(l?.images){ask=s;maxPics=l.images.maxCount;pics();resume()}else say('Reading photos works when this page is open on claude.ai. You can still draw and edit by hand.')});
+use('downloads').then(d=>{saver=d;$('saves').hidden=!d});
+Promise.all([use('db'),use('assets')]).then(([d,a])=>{db=d;assets=a;if(!d){if(location.hash==='#upload')say('Sign in to Claude with the same account to upload here.',true);return}
+ if(a&&PAGE_URL&&window.qrcode){const q=qrcode(0,'M');q.addData(PAGE_URL+'#upload');q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});if(LOCAL)$('qrText').textContent=LOCAL.lan?'Scan with your phone to upload from there. It must be on the same Wi-Fi as this computer.':'Connect this computer to Wi-Fi, then reload to get a code your phone can use.';$('qrBox').hidden=false}
+ d.collection('photos').onSnapshot(s=>{const keep=new Map(photos.map(p=>[p.id,p]));const n=photos.length;photos=photos.filter(p=>!p.asset).concat(s.docs.map(x=>{const v=x.data(),o=keep.get(x.id);return/^[\w-]+$/.test(v.asset||'')?{...v,id:x.id,src:'/_blob/'+v.asset,blob:o?.blob}:null}).filter(Boolean));order();if(photos.length!==n||!n)pics();resume()},()=>say('Stored photos couldn’t be loaded. Reload the page.',true));
+ d.doc('plans/current').onSnapshot(s=>{if(!s.exists){restoreUI();return}const v=s.data();if(v.rev===rev||writing||drag||busy)return;try{const p=JSON.parse(v.json);if(Array.isArray(p.rooms)){if(loaded)hist=[];rev=v.rev;plan=p;sel=null;restoreUI();draw()}}catch{}resume()},()=>{})});
+document.fonts?.ready.then(()=>{if(!$('desk').hidden)draw()});
+}
+</script></body></html>
