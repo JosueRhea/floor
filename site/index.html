@@ -109,7 +109,7 @@ a{color:inherit}
 <script src="items.js"></script>
 <script>
 {
-const LOCAL=window.FP_LOCAL,PAGE_URL=LOCAL?.url||"https://claude.ai/artifact/W4CXjnwWqTbGuDQTf2UcFJ";
+const LOCAL=window.FP_LOCAL,PAGE_URL=LOCAL?.url||location.href.split("#")[0];
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Math.random().toString(36).slice(2,10),num=(v,d,lo,hi)=>{v=+v;return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d};
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
